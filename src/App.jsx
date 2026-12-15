@@ -1,122 +1,258 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import BookingModal from './components/BookingModal';
+import CreditWallet from './components/CreditWallet';
+import LandingBanner from './components/LandingBanner';
+import Marketplace from './components/Marketplace';
+import MentorDesk from './components/MentorDesk';
+import MySessions from './components/MySessions';
+import Navbar from './components/Navbar';
+import { COLLEGE_NAME, ROLL_NUMBER } from './config/constants';
+import {
+  bookSession,
+  cancelBooking,
+  completeBooking,
+  createOffer,
+  getActiveLearnerBookingsCount,
+  getMemberBalance,
+  getMemberLedger,
+  rateBooking,
+  verifyLedgerConsistency,
+} from './services/skillSwapService';
+import { loadAppState, resetAppState, saveAppState } from './services/storageService';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [appState, setAppState] = useState(() => loadAppState().state);
+  const [activeTab, setActiveTab] = useState('marketplace');
+  const [bookingOffer, setBookingOffer] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    saveAppState(appState);
+  }, [appState]);
+
+  useEffect(() => {
+    if (!feedback) return undefined;
+    const timer = setTimeout(() => setFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  const currentMember =
+    appState.members.find((m) => m.id === appState.currentMemberId) ||
+    appState.members[0];
+
+  const balance = getMemberBalance(appState, currentMember.id);
+  const ledger = getMemberLedger(appState, currentMember.id);
+  const activeBookingsCount = getActiveLearnerBookingsCount(
+    appState,
+    currentMember.id
+  );
+  const memberBookings = appState.bookings.filter(
+    (b) => b.learnerId === currentMember.id
+  );
+  const ledgerAudit = verifyLedgerConsistency(appState);
+
+  const showSuccess = (message) => setFeedback({ type: 'success', message });
+  const showError = (message) => setFeedback({ type: 'error', message });
+
+  const handleSwitchMember = (memberId) => {
+    setBookingOffer(null);
+    setAppState((prev) => ({ ...prev, currentMemberId: memberId }));
+    const target = appState.members.find((m) => m.id === memberId);
+    if (target) {
+      showSuccess(`Switched active member to ${target.name}.`);
+    }
+  };
+
+  const handleResetDemo = () => {
+    const fresh = resetAppState();
+    setAppState(fresh);
+    setBookingOffer(null);
+    showSuccess('Demo data reset to initial state (10 credits per member).');
+  };
+
+  const handleConfirmBook = (offerId, slotId) => {
+    const result = bookSession(appState, {
+      memberId: currentMember.id,
+      offerId,
+      slotId,
+    });
+    if (!result.ok) {
+      showError(result.error);
+      return result;
+    }
+    setAppState(result.state);
+    setBookingOffer(null);
+    showSuccess(
+      `Booking ${result.booking.id} confirmed! ${result.booking.credits} credits deducted.`
+    );
+    return result;
+  };
+
+  const handleCancelBooking = (bookingId) => {
+    const result = cancelBooking(appState, {
+      memberId: currentMember.id,
+      bookingId,
+    });
+    if (!result.ok) {
+      showError(result.error);
+      return;
+    }
+    setAppState(result.state);
+    showSuccess(
+      `Session ${bookingId} cancelled. ${result.refundAmount} credit(s) refunded (${
+        result.isFullRefund ? '100% full refund' : '50% rounded-down refund'
+      }) and slot released.`
+    );
+  };
+
+  const handleRateBooking = (bookingId, rating) => {
+    const result = rateBooking(appState, {
+      memberId: currentMember.id,
+      bookingId,
+      rating,
+    });
+    if (!result.ok) {
+      showError(result.error);
+      return;
+    }
+    setAppState(result.state);
+    showSuccess(`Thank you! Rated session ${bookingId} with ${rating}/5 stars.`);
+  };
+
+  const handleCreateOffer = (offerPayload) => {
+    const result = createOffer(appState, {
+      mentorId: currentMember.id,
+      ...offerPayload,
+    });
+    if (!result.ok) {
+      return result;
+    }
+    setAppState(result.state);
+    showSuccess(`Skill offer "${result.offer.title}" published to Marketplace!`);
+    return result;
+  };
+
+  const handleCompleteBooking = (bookingId) => {
+    const result = completeBooking(appState, {
+      mentorId: currentMember.id,
+      bookingId,
+    });
+    if (!result.ok) {
+      showError(result.error);
+      return;
+    }
+    setAppState(result.state);
+    showSuccess(
+      `Session ${bookingId} marked Completed! +${result.earnedCredits} credits added to your wallet.`
+    );
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-shell">
+      <Navbar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        members={appState.members}
+        currentMemberId={currentMember.id}
+        onSwitchMember={handleSwitchMember}
+        balance={balance}
+        activeBookingsCount={activeBookingsCount}
+        onResetDemo={handleResetDemo}
+      />
 
-      <div className="ticks"></div>
+      <main className="main-container">
+        <LandingBanner
+          currentMember={currentMember}
+          balance={balance}
+          totalOffers={appState.offers.length}
+          onNavigate={setActiveTab}
+        />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {feedback && (
+          <div
+            className={`toast-banner ${
+              feedback.type === 'error' ? 'toast-error' : 'toast-success'
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            <span>{feedback.message}</span>
+            <button
+              type="button"
+              className="toast-close"
+              onClick={() => setFeedback(null)}
+              aria-label="Dismiss notification"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {activeTab === 'marketplace' && (
+          <Marketplace
+            offers={appState.offers}
+            currentMemberId={currentMember.id}
+            now={now}
+            onSelectOffer={setBookingOffer}
+          />
+        )}
+
+        {activeTab === 'wallet' && (
+          <CreditWallet
+            currentMember={currentMember}
+            balance={balance}
+            ledger={ledger}
+            ledgerAudit={ledgerAudit}
+          />
+        )}
+
+        {activeTab === 'sessions' && (
+          <MySessions
+            bookings={memberBookings}
+            currentMember={currentMember}
+            now={now}
+            onCancelBooking={handleCancelBooking}
+            onRateBooking={handleRateBooking}
+          />
+        )}
+
+        {activeTab === 'mentor' && (
+          <MentorDesk
+            currentMember={currentMember}
+            offers={appState.offers}
+            bookings={appState.bookings}
+            now={now}
+            onCreateOffer={handleCreateOffer}
+            onCompleteBooking={handleCompleteBooking}
+          />
+        )}
+      </main>
+
+      <footer className="app-footer">
+        <span>
+          SkillSwap · {COLLEGE_NAME} · Roll No: <strong>{ROLL_NUMBER}</strong>
+        </span>
+        <span>LocalStorage Persisted · Time-Credit Economy</span>
+      </footer>
+
+      {bookingOffer && (
+        <BookingModal
+          offer={bookingOffer}
+          currentMember={currentMember}
+          balance={balance}
+          activeBookingsCount={activeBookingsCount}
+          memberBookings={memberBookings}
+          now={now}
+          onClose={() => setBookingOffer(null)}
+          onConfirmBook={handleConfirmBook}
+        />
+      )}
+    </div>
+  );
 }
-
-export default App

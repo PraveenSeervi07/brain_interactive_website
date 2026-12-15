@@ -14,10 +14,10 @@ export default function MentorDesk({
   currentMember,
   offers,
   bookings,
+  now,
   onCreateOffer,
   onCompleteBooking,
 }) {
-  const now = Date.now();
   const defaultSlotTs = now + 24 * 60 * 60 * 1000;
 
   const [title, setTitle] = useState('');

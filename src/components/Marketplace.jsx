@@ -3,13 +3,11 @@ import { CATEGORIES, LEVELS } from '../config/constants';
 import { getAvailableSlots, getMentorAverageRating } from '../services/skillSwapService';
 import { formatShortDate } from '../utils/formatters';
 
-export default function Marketplace({ offers, currentMemberId, onSelectOffer }) {
+export default function Marketplace({ offers, currentMemberId, now, onSelectOffer }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [sortBy, setSortBy] = useState('rating-desc');
-
-  const now = Date.now();
 
   const filteredOffers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();

@@ -9,7 +9,7 @@ import {
   MIN_OFFER_CREDITS,
   SLOT_DURATION_MS,
   TX_TYPES,
-} from '../config/constants';
+} from '../config/constants.js';
 
 export function getMemberBalance(state, memberId) {
   return state.ledger.reduce(

@@ -5,13 +5,12 @@ import { formatTimeRange } from '../utils/formatters';
 export default function MySessions({
   bookings,
   currentMember,
+  now,
   onCancelBooking,
   onRateBooking,
 }) {
   const [statusFilter, setStatusFilter] = useState('All');
   const [draftRatings, setDraftRatings] = useState({});
-
-  const now = Date.now();
 
   const sortedBookings = [...bookings].sort((a, b) => b.startTime - a.startTime);
   const filteredBookings =

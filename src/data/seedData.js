@@ -4,7 +4,7 @@ import {
   SCHEMA_VERSION,
   SLOT_DURATION_MS,
   TX_TYPES,
-} from '../config/constants';
+} from '../config/constants.js';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;

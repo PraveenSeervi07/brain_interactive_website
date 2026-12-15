@@ -9,10 +9,10 @@ export default function BookingModal({
   balance,
   activeBookingsCount,
   memberBookings,
+  now,
   onClose,
   onConfirmBook,
 }) {
-  const now = Date.now();
   const availableSlots = getAvailableSlots(offer, now);
   const [selectedSlotId, setSelectedSlotId] = useState(
     availableSlots[0]?.id || ''

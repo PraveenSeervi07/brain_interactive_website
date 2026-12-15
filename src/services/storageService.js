@@ -1,6 +1,6 @@
-import { SCHEMA_VERSION, STORAGE_KEY } from '../config/constants';
-import { createInitialState } from '../data/seedData';
-import { verifyLedgerConsistency } from './skillSwapService';
+import { SCHEMA_VERSION, STORAGE_KEY } from '../config/constants.js';
+import { createInitialState } from '../data/seedData.js';
+import { verifyLedgerConsistency } from './skillSwapService.js';
 
 function isValidState(parsed) {
   if (!parsed || typeof parsed !== 'object') return false;
