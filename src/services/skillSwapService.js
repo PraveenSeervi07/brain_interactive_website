@@ -498,3 +498,55 @@ export function createOffer(
 
   return { ok: true, state: nextState, offer };
 }
+
+export function addSlotToOffer(state, { mentorId, offerId, startTime }, now = Date.now()) {
+  const offer = state.offers.find((o) => o.id === offerId);
+  if (!offer) {
+    return { ok: false, error: 'Offer not found.' };
+  }
+  if (offer.mentorId !== mentorId) {
+    return { ok: false, error: 'Only the offer mentor can add slots.' };
+  }
+
+  const ts = Number(startTime);
+  const maxWindowEnd = now + BOOKING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(ts) || ts <= now) {
+    return { ok: false, error: 'Slot must be in the future.' };
+  }
+  if (ts > maxWindowEnd) {
+    return {
+      ok: false,
+      error: `Slot must be within the next ${BOOKING_WINDOW_DAYS} days.`,
+    };
+  }
+
+  const endTime = ts + SLOT_DURATION_MS;
+  const overlapsExisting = offer.slots.some(
+    (s) => ts < s.endTime && endTime > s.startTime
+  );
+  if (overlapsExisting) {
+    return {
+      ok: false,
+      error: 'This slot overlaps with an existing slot on this offer.',
+    };
+  }
+
+  const newSlot = {
+    id: `slot-${offer.id}-${now}-${offer.slots.length + 1}`,
+    startTime: ts,
+    endTime,
+    isBooked: false,
+    bookingId: null,
+  };
+
+  const nextOffers = state.offers.map((o) =>
+    o.id !== offerId
+      ? o
+      : {
+          ...o,
+          slots: [...o.slots, newSlot].sort((a, b) => a.startTime - b.startTime),
+        }
+  );
+
+  return { ok: true, state: { ...state, offers: nextOffers }, slot: newSlot };
+}

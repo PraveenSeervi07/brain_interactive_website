@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import BookingModal from './components/BookingModal';
 import CreditWallet from './components/CreditWallet';
-import LandingBanner from './components/LandingBanner';
+import LandingPage from './components/LandingPage';
 import Marketplace from './components/Marketplace';
 import MentorDesk from './components/MentorDesk';
 import MySessions from './components/MySessions';
 import Navbar from './components/Navbar';
-import { COLLEGE_NAME, ROLL_NUMBER } from './config/constants';
+import ProfilePage from './components/ProfilePage';
+import { COLLEGE_NAME, ROLL_NUMBER, ROUTES } from './config/constants';
 import {
+  addSlotToOffer,
   bookSession,
   cancelBooking,
   completeBooking,
@@ -19,10 +21,12 @@ import {
   verifyLedgerConsistency,
 } from './services/skillSwapService';
 import { loadAppState, resetAppState, saveAppState } from './services/storageService';
+import { Link } from './utils/router.jsx';
+import { useRouter } from './utils/useRouter.js';
 
 export default function App() {
+  const { path } = useRouter();
   const [appState, setAppState] = useState(() => loadAppState().state);
-  const [activeTab, setActiveTab] = useState('marketplace');
   const [bookingOffer, setBookingOffer] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -138,6 +142,21 @@ export default function App() {
     return result;
   };
 
+  const handleAddSlotToOffer = (offerId, startTime) => {
+    const result = addSlotToOffer(appState, {
+      mentorId: currentMember.id,
+      offerId,
+      startTime,
+    });
+    if (!result.ok) {
+      showError(result.error);
+      return result;
+    }
+    setAppState(result.state);
+    showSuccess('New time slot added to your offer.');
+    return result;
+  };
+
   const handleCompleteBooking = (bookingId) => {
     const result = completeBooking(appState, {
       mentorId: currentMember.id,
@@ -153,11 +172,11 @@ export default function App() {
     );
   };
 
+  const isHome = path === ROUTES.HOME;
+
   return (
     <div className="app-shell">
       <Navbar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
         members={appState.members}
         currentMemberId={currentMember.id}
         onSwitchMember={handleSwitchMember}
@@ -166,15 +185,8 @@ export default function App() {
         onResetDemo={handleResetDemo}
       />
 
-      <main className="main-container">
-        <LandingBanner
-          currentMember={currentMember}
-          balance={balance}
-          totalOffers={appState.offers.length}
-          onNavigate={setActiveTab}
-        />
-
-        {feedback && (
+      {feedback && (
+        <div className="toast-wrapper">
           <div
             className={`toast-banner ${
               feedback.type === 'error' ? 'toast-error' : 'toast-success'
@@ -192,53 +204,91 @@ export default function App() {
               ✕
             </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {activeTab === 'marketplace' && (
-          <Marketplace
+      {isHome ? (
+        <main className="page-transition" key={path}>
+          <LandingPage
             offers={appState.offers}
-            currentMemberId={currentMember.id}
+            members={appState.members}
+            bookings={appState.bookings}
+            currentMember={currentMember}
+            balance={balance}
             now={now}
             onSelectOffer={setBookingOffer}
           />
-        )}
+        </main>
+      ) : (
+        <main className="main-container page-transition" key={path}>
+          {path === ROUTES.MARKETPLACE && (
+            <Marketplace
+              offers={appState.offers}
+              currentMemberId={currentMember.id}
+              now={now}
+              onSelectOffer={setBookingOffer}
+            />
+          )}
 
-        {activeTab === 'wallet' && (
-          <CreditWallet
-            currentMember={currentMember}
-            balance={balance}
-            ledger={ledger}
-            ledgerAudit={ledgerAudit}
-          />
-        )}
+          {path === ROUTES.WALLET && (
+            <CreditWallet
+              currentMember={currentMember}
+              balance={balance}
+              ledger={ledger}
+              ledgerAudit={ledgerAudit}
+            />
+          )}
 
-        {activeTab === 'sessions' && (
-          <MySessions
-            bookings={memberBookings}
-            currentMember={currentMember}
-            now={now}
-            onCancelBooking={handleCancelBooking}
-            onRateBooking={handleRateBooking}
-          />
-        )}
+          {path === ROUTES.SESSIONS && (
+            <MySessions
+              bookings={memberBookings}
+              currentMember={currentMember}
+              now={now}
+              onCancelBooking={handleCancelBooking}
+              onRateBooking={handleRateBooking}
+            />
+          )}
 
-        {activeTab === 'mentor' && (
-          <MentorDesk
-            currentMember={currentMember}
-            offers={appState.offers}
-            bookings={appState.bookings}
-            now={now}
-            onCreateOffer={handleCreateOffer}
-            onCompleteBooking={handleCompleteBooking}
-          />
-        )}
-      </main>
+          {path === ROUTES.MENTOR_DESK && (
+            <MentorDesk
+              currentMember={currentMember}
+              offers={appState.offers}
+              bookings={appState.bookings}
+              now={now}
+              onCreateOffer={handleCreateOffer}
+              onAddSlotToOffer={handleAddSlotToOffer}
+              onCompleteBooking={handleCompleteBooking}
+            />
+          )}
+
+          {path === ROUTES.PROFILE && (
+            <ProfilePage
+              currentMember={currentMember}
+              balance={balance}
+              offers={appState.offers}
+              bookings={appState.bookings}
+              ledger={ledger}
+              now={now}
+            />
+          )}
+        </main>
+      )}
 
       <footer className="app-footer">
-        <span>
-          SkillSwap · {COLLEGE_NAME} · Roll No: <strong>{ROLL_NUMBER}</strong>
-        </span>
-        <span>LocalStorage Persisted · Time-Credit Economy</span>
+        <div className="footer-inner">
+          <div>
+            <strong className="footer-brand">SkillSwap</strong> · {COLLEGE_NAME} · Roll No:{' '}
+            <strong>{ROLL_NUMBER}</strong>
+          </div>
+          <div className="footer-links">
+            <Link to={ROUTES.HOME}>Home</Link>
+            <Link to={ROUTES.MARKETPLACE}>Marketplace</Link>
+            <Link to={ROUTES.WALLET}>Wallet</Link>
+            <Link to={ROUTES.SESSIONS}>My Sessions</Link>
+            <Link to={ROUTES.MENTOR_DESK}>Mentor Desk</Link>
+            <Link to={ROUTES.PROFILE}>Profile</Link>
+          </div>
+        </div>
       </footer>
 
       {bookingOffer && (

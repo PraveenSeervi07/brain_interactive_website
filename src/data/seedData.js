@@ -303,6 +303,26 @@ export function createInitialState(now = Date.now()) {
         makeSlot('s-14-2', now + 4 * DAY + 7 * HOUR, true, 'BK-0007'),
       ],
     },
+    {
+      id: 'off-15',
+      title: 'TypeScript Type Systems & Generics',
+      category: 'Programming',
+      level: 'Intermediate',
+      description:
+        'Write type-safe utilities with discriminated unions, conditional types, and generic constraints.',
+      credits: 3,
+      mentorId: 'm1',
+      mentorName: 'Aarav Sharma',
+      rating: 4.85,
+      ratingSum: 19.4,
+      ratingCount: 4,
+      createdAt: now - 2 * DAY,
+      slots: [
+        makeSlot('s-15-1', now + 1 * DAY + 4 * HOUR),
+        makeSlot('s-15-2', now + 3 * DAY + 2 * HOUR),
+        makeSlot('s-15-3', now + 6 * DAY + 4 * HOUR),
+      ],
+    },
   ];
 
   // Build bookings and ledger transactions cleanly so every balance matches its ledger

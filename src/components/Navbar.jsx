@@ -1,8 +1,9 @@
-import { COLLEGE_NAME, ROLL_NUMBER } from '../config/constants';
+import { useState } from 'react';
+import { COLLEGE_NAME, ROLL_NUMBER, ROUTES } from '../config/constants';
+import { Link } from '../utils/router.jsx';
+import { useRouter } from '../utils/useRouter.js';
 
 export default function Navbar({
-  activeTab,
-  onSelectTab,
   members,
   currentMemberId,
   onSwitchMember,
@@ -10,17 +11,22 @@ export default function Navbar({
   activeBookingsCount,
   onResetDemo,
 }) {
-  const tabs = [
-    { id: 'marketplace', label: 'Skill Marketplace' },
-    { id: 'wallet', label: 'Credit Wallet' },
-    { id: 'sessions', label: 'My Sessions', badge: activeBookingsCount },
-    { id: 'mentor', label: 'Mentor Desk' },
+  const { path } = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navItems = [
+    { to: ROUTES.HOME, label: 'Home' },
+    { to: ROUTES.MARKETPLACE, label: 'Marketplace' },
+    { to: ROUTES.WALLET, label: 'Wallet' },
+    { to: ROUTES.SESSIONS, label: 'My Sessions', badge: activeBookingsCount },
+    { to: ROUTES.MENTOR_DESK, label: 'Mentor Desk' },
+    { to: ROUTES.PROFILE, label: 'Profile' },
   ];
 
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <div className="navbar-brand-group">
+        <Link to={ROUTES.HOME} className="navbar-brand-group" onClick={() => setMobileMenuOpen(false)}>
           <div className="brand-logo" aria-hidden="true">
             SS
           </div>
@@ -28,25 +34,42 @@ export default function Navbar({
             <div className="brand-title-row">
               <span className="brand-title">SkillSwap</span>
               <span className="roll-pill" title="Student Roll Number">
-                Roll No: <strong>{ROLL_NUMBER}</strong>
+                {ROLL_NUMBER}
               </span>
             </div>
-            <p className="brand-subtitle">{COLLEGE_NAME} · Peer Time-Credit Platform</p>
+            <p className="brand-subtitle">{COLLEGE_NAME}</p>
           </div>
-        </div>
+        </Link>
 
-        <nav className="nav-tabs" aria-label="Primary navigation">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`nav-tab ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => onSelectTab(tab.id)}
-            >
-              <span>{tab.label}</span>
-              {tab.badge > 0 && <span className="nav-badge">{tab.badge}</span>}
-            </button>
-          ))}
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-expanded={mobileMenuOpen}
+          aria-label="Toggle navigation menu"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+        >
+          {mobileMenuOpen ? '✕' : '☰'}
+        </button>
+
+        <nav
+          className={`nav-tabs ${mobileMenuOpen ? 'nav-tabs-open' : ''}`}
+          aria-label="Primary navigation"
+        >
+          {navItems.map((item) => {
+            const isActive = path === item.to;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`nav-tab ${isActive ? 'active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{item.label}</span>
+                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="navbar-controls">
@@ -68,10 +91,14 @@ export default function Navbar({
             </select>
           </div>
 
-          <div className="wallet-pill" title="Current Credit Balance">
+          <Link to={ROUTES.WALLET} className="wallet-pill" title="Current Credit Balance">
             <span className="wallet-dot" aria-hidden="true" />
-            <span>{balance} Credits</span>
-          </div>
+            <span>{balance} Cr</span>
+          </Link>
+
+          <Link to={ROUTES.PROFILE} className="avatar-pill" title="My Profile (Praveen)">
+            P
+          </Link>
 
           <button
             type="button"
@@ -79,7 +106,7 @@ export default function Navbar({
             onClick={onResetDemo}
             title="Reset all demo data to initial state"
           >
-            Reset Demo
+            Reset
           </button>
         </div>
       </div>

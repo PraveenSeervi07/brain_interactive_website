@@ -16,9 +16,11 @@ export default function MentorDesk({
   bookings,
   now,
   onCreateOffer,
+  onAddSlotToOffer,
   onCompleteBooking,
 }) {
   const defaultSlotTs = now + 24 * 60 * 60 * 1000;
+  const [newOfferSlots, setNewOfferSlots] = useState({});
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
@@ -340,20 +342,54 @@ export default function MentorDesk({
                 {mentorOffers.map((o) => {
                   const openCount = getAvailableSlots(o, now).length;
                   return (
-                    <li key={o.id} className="mentor-offer-row">
-                      <div>
-                        <strong>{o.title}</strong>
-                        <div className="muted-inline">
-                          {o.category} · {o.level} · {o.credits} cr
+                    <li key={o.id} className="mentor-offer-row mentor-offer-manage">
+                      <div className="mentor-offer-head">
+                        <div>
+                          <strong>{o.title}</strong>
+                          <div className="muted-inline">
+                            {o.category} · {o.level} · {o.credits} cr
+                          </div>
                         </div>
+                        <span
+                          className={
+                            openCount === 0 ? 'status-text-danger' : 'status-text-success'
+                          }
+                        >
+                          {openCount === 0 ? 'Fully Booked' : `${openCount} open slots`}
+                        </span>
                       </div>
-                      <span
-                        className={
-                          openCount === 0 ? 'status-text-danger' : 'status-text-success'
-                        }
-                      >
-                        {openCount === 0 ? 'Fully Booked' : `${openCount} open slots`}
-                      </span>
+                      {onAddSlotToOffer && (
+                        <div className="add-existing-slot-row">
+                          <input
+                            type="datetime-local"
+                            aria-label={`Add slot to ${o.title}`}
+                            value={
+                              newOfferSlots[o.id] ||
+                              toDatetimeLocalValue(now + 48 * 60 * 60 * 1000)
+                            }
+                            onChange={(e) =>
+                              setNewOfferSlots((prev) => ({
+                                ...prev,
+                                [o.id]: e.target.value,
+                              }))
+                            }
+                            className="input-control input-sm"
+                          />
+                          <button
+                            type="button"
+                            className="btn-secondary btn-sm"
+                            onClick={() => {
+                              const rawVal =
+                                newOfferSlots[o.id] ||
+                                toDatetimeLocalValue(now + 48 * 60 * 60 * 1000);
+                              const ts = new Date(rawVal).getTime();
+                              onAddSlotToOffer(o.id, ts);
+                            }}
+                          >
+                            + Add Slot
+                          </button>
+                        </div>
+                      )}
                     </li>
                   );
                 })}

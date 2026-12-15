@@ -1,6 +1,15 @@
 export const COLLEGE_NAME = 'PW Institute of Innovation';
 export const ROLL_NUMBER = '2601030150';
 
+export const ROUTES = {
+  HOME: '/',
+  MARKETPLACE: '/marketplace',
+  WALLET: '/wallet',
+  SESSIONS: '/sessions',
+  MENTOR_DESK: '/mentor-desk',
+  PROFILE: '/profile',
+};
+
 export const STORAGE_KEY = 'skillswap_app_state_v1';
 export const SCHEMA_VERSION = 1;
 
