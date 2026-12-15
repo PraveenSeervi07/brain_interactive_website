@@ -38,8 +38,8 @@ export default function ProfilePage({
           </div>
           <div>
             <div className="heritage-meta-row">
-              <span className="heritage-pill">{COLLEGE_NAME}</span>
-              <span className="heritage-roll">
+              <span className="profile-college-pill">{COLLEGE_NAME}</span>
+              <span className="profile-roll-pill">
                 Roll No: <strong>{ROLL_NUMBER}</strong>
               </span>
             </div>
@@ -54,10 +54,10 @@ export default function ProfilePage({
         </div>
 
         <div className="profile-quick-actions">
-          <Link to={ROUTES.MARKETPLACE} className="btn-gold">
+          <Link to={ROUTES.MARKETPLACE} className="btn-teal">
             Browse Marketplace
           </Link>
-          <Link to={ROUTES.MENTOR_DESK} className="btn-outline-ivory">
+          <Link to={ROUTES.MENTOR_DESK} className="btn-secondary">
             Mentor Desk
           </Link>
         </div>

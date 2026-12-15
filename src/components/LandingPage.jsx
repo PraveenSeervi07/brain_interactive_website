@@ -112,11 +112,11 @@ export default function LandingPage({
       </section>
 
       {/* 2. The Problem Students Face */}
-      <section className="section-plum" aria-labelledby="problem-heading">
+      <section className="section-cream" aria-labelledby="problem-heading">
         <div className="section-container">
           <div className="editorial-header centered">
-            <span className="section-eyebrow">Why Learning Stalls</span>
-            <h2 id="problem-heading" className="editorial-title light">
+            <span className="section-eyebrow dark">Why Learning Stalls</span>
+            <h2 id="problem-heading" className="editorial-title dark">
               Great students get stuck for predictable reasons
             </h2>
           </div>
@@ -190,11 +190,11 @@ export default function LandingPage({
       </section>
 
       {/* 4. How the Credit Exchange System Works */}
-      <section className="section-midnight" aria-labelledby="credit-system-heading">
+      <section className="section-sage" aria-labelledby="credit-system-heading">
         <div className="section-container">
           <div className="editorial-header centered">
-            <span className="section-eyebrow">Time-Credit Economy</span>
-            <h2 id="credit-system-heading" className="editorial-title light">
+            <span className="section-eyebrow dark">Time-Credit Economy</span>
+            <h2 id="credit-system-heading" className="editorial-title dark">
               Transparent rules backed by an auditable ledger
             </h2>
           </div>
@@ -231,7 +231,7 @@ export default function LandingPage({
       </section>
 
       {/* 5. Featured Skill Offers */}
-      <section className="section-ivory" aria-labelledby="featured-heading">
+      <section className="section-offwhite" aria-labelledby="featured-heading">
         <div className="section-container">
           <div className="section-header">
             <div>
@@ -297,11 +297,11 @@ export default function LandingPage({
       </section>
 
       {/* 6. Benefits of Peer-to-Peer Learning & 7. Community Ecosystem */}
-      <section className="section-plum" aria-labelledby="benefits-heading">
+      <section className="section-lavender-soft" aria-labelledby="benefits-heading">
         <div className="section-container benefits-split">
           <div>
-            <span className="section-eyebrow">Why Peer Learning Wins</span>
-            <h2 id="benefits-heading" className="editorial-title light">
+            <span className="section-eyebrow dark">Why Peer Learning Wins</span>
+            <h2 id="benefits-heading" className="editorial-title dark">
               Teaching is the fastest way to master a subject
             </h2>
             <p className="benefits-lead">
@@ -325,7 +325,7 @@ export default function LandingPage({
           </div>
 
           <div className="ecosystem-panel">
-            <span className="hero-visual-eyebrow">Live Campus Ecosystem</span>
+            <span className="section-eyebrow dark">Live Campus Ecosystem</span>
             <div className="ecosystem-stats-grid">
               <div className="eco-stat">
                 <strong>{members.length}</strong>
@@ -353,20 +353,20 @@ export default function LandingPage({
       </section>
 
       {/* 8. Final CTA */}
-      <section className="section-ivory">
+      <section className="section-offwhite">
         <div className="section-container">
           <div className="final-cta-box">
             <div>
-              <span className="section-eyebrow">Ready to break the study slump?</span>
-              <h2 className="editorial-title light">
+              <span className="section-eyebrow dark">Ready to break the study slump?</span>
+              <h2 className="editorial-title dark">
                 Turn your next 60 minutes into real progress.
               </h2>
             </div>
             <div className="hero-cta-row">
-              <Link to={ROUTES.MARKETPLACE} className="btn-gold">
+              <Link to={ROUTES.MARKETPLACE} className="btn-teal">
                 Explore {offers.length} Skill Offers
               </Link>
-              <Link to={ROUTES.WALLET} className="btn-outline-ivory">
+              <Link to={ROUTES.WALLET} className="btn-secondary">
                 View Credit Wallet
               </Link>
             </div>

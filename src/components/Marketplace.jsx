@@ -109,6 +109,16 @@ export default function Marketplace({ offers, currentMemberId, now, onSelectOffe
             <option value="credits-asc">Sort: Credits (Low to High)</option>
             <option value="credits-desc">Sort: Credits (High to Low)</option>
           </select>
+
+          {(searchQuery || selectedCategory !== 'All' || selectedLevel !== 'All' || sortBy !== 'rating-desc') && (
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={clearFilters}
+            >
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
