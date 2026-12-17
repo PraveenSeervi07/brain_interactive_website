@@ -5,6 +5,8 @@ import {
   CATEGORIES,
   LEVELS,
   MAX_OFFER_CREDITS,
+  MAX_OFFER_DESCRIPTION_LENGTH,
+  MAX_OFFER_TITLE_LENGTH,
   MIN_OFFER_CREDITS,
 } from '../config/constants';
 import { getAvailableSlots, getMentorAverageRating } from '../services/skillSwapService';
@@ -132,6 +134,7 @@ export default function MentorDesk({
               <input
                 id="offer-title"
                 type="text"
+                maxLength={MAX_OFFER_TITLE_LENGTH}
                 placeholder="e.g., TypeScript Generics & Type Narrowing"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -196,6 +199,7 @@ export default function MentorDesk({
               <textarea
                 id="offer-desc"
                 rows={3}
+                maxLength={MAX_OFFER_DESCRIPTION_LENGTH}
                 placeholder="What will learners build or practice in this 60-minute session?"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -355,7 +359,7 @@ export default function MentorDesk({
                             openCount === 0 ? 'status-text-danger' : 'status-text-success'
                           }
                         >
-                          {openCount === 0 ? 'Fully Booked' : `${openCount} open slots`}
+                          {openCount === 0 ? 'No open slots' : `${openCount} open slots`}
                         </span>
                       </div>
                       {onAddSlotToOffer && (
@@ -364,7 +368,7 @@ export default function MentorDesk({
                             type="datetime-local"
                             aria-label={`Add slot to ${o.title}`}
                             value={
-                              newOfferSlots[o.id] ||
+                              newOfferSlots[o.id] ??
                               toDatetimeLocalValue(now + 48 * 60 * 60 * 1000)
                             }
                             onChange={(e) =>
@@ -380,10 +384,12 @@ export default function MentorDesk({
                             className="btn-secondary btn-sm"
                             onClick={() => {
                               const rawVal =
-                                newOfferSlots[o.id] ||
+                                newOfferSlots[o.id] ??
                                 toDatetimeLocalValue(now + 48 * 60 * 60 * 1000);
                               const ts = new Date(rawVal).getTime();
-                              onAddSlotToOffer(o.id, ts);
+                              if (onAddSlotToOffer(o.id, ts).ok) {
+                                setNewOfferSlots((prev) => ({ ...prev, [o.id]: '' }));
+                              }
                             }}
                           >
                             + Add Slot

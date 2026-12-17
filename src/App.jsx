@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import BookingModal from './components/BookingModal';
 import CreditWallet from './components/CreditWallet';
 import LandingPage from './components/LandingPage';
@@ -7,7 +7,7 @@ import MentorDesk from './components/MentorDesk';
 import MySessions from './components/MySessions';
 import Navbar from './components/Navbar';
 import ProfilePage from './components/ProfilePage';
-import { COLLEGE_NAME, ROLL_NUMBER, ROUTES } from './config/constants';
+import { COLLEGE_NAME, ROLL_NUMBER, ROUTES, STORAGE_KEY } from './config/constants';
 import {
   addSlotToOffer,
   bookSession,
@@ -17,17 +17,29 @@ import {
   getActiveLearnerBookingsCount,
   getMemberBalance,
   getMemberLedger,
+  getMemberSchedule,
   rateBooking,
   verifyLedgerConsistency,
 } from './services/skillSwapService';
-import { loadAppState, resetAppState, saveAppState } from './services/storageService';
+import { createInitialState } from './data/seedData.js';
+import { loadAppState, saveAppState } from './services/storageService';
 import { Link } from './utils/router.jsx';
 import { useRouter } from './utils/useRouter.js';
 
 export default function App() {
   const { path } = useRouter();
-  const [appState, setAppState] = useState(() => loadAppState().state);
-  const [bookingOffer, setBookingOffer] = useState(null);
+  const [snapshot, setSnapshot] = useState(loadAppState);
+  const latest = useRef(snapshot);
+  const appState = snapshot.state;
+  const [bookingSelection, setBookingOffer] = useState(null);
+  if (bookingSelection && bookingSelection.path !== path) setBookingOffer(null);
+  const bookingOffer = bookingSelection?.path === path
+    ? appState.offers.find((o) => o.id === bookingSelection.id)
+    : null;
+  const selectOffer = (offer, trigger) => {
+    setNow(Date.now());
+    setBookingOffer({ id: offer.id, path, trigger });
+  };
   const [feedback, setFeedback] = useState(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -37,8 +49,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    saveAppState(appState);
-  }, [appState]);
+    const sync = (event) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      const next = loadAppState();
+      if (next.raw === latest.current.raw) return;
+      if (next.state.currentMemberId !== latest.current.state.currentMemberId) setBookingOffer(null);
+      latest.current = next;
+      setSnapshot(next);
+      setNow(Date.now());
+      setFeedback({ type: 'success', message: 'Demo data updated from another tab.' });
+    };
+    window.addEventListener('storage', sync);
+    if (latest.current.raw === null && !latest.current.unavailable) {
+      const current = latest.current;
+      const saved = saveAppState(current.state, current.raw);
+      latest.current = saved.conflict ? loadAppState() : { ...current, ...saved };
+      setSnapshot(latest.current);
+    }
+    return () => window.removeEventListener('storage', sync);
+  }, []);
 
   useEffect(() => {
     if (!feedback) return undefined;
@@ -51,7 +80,7 @@ export default function App() {
     appState.members[0];
 
   const balance = getMemberBalance(appState, currentMember.id);
-  const ledger = getMemberLedger(appState, currentMember.id);
+  const ledger = useMemo(() => getMemberLedger(appState, currentMember.id), [appState, currentMember.id]);
   const activeBookingsCount = getActiveLearnerBookingsCount(
     appState,
     currentMember.id
@@ -59,25 +88,44 @@ export default function App() {
   const memberBookings = appState.bookings.filter(
     (b) => b.learnerId === currentMember.id
   );
-  const ledgerAudit = verifyLedgerConsistency(appState);
+  const memberSchedule = getMemberSchedule(appState.bookings, currentMember.id);
+  const ledgerAudit = useMemo(
+    () => path === ROUTES.WALLET ? verifyLedgerConsistency(appState) : null,
+    [appState, path]
+  );
 
   const showSuccess = (message) => setFeedback({ type: 'success', message });
   const showError = (message) => setFeedback({ type: 'error', message });
 
+  const commit = (state) => {
+    const saved = saveAppState(state, snapshot.raw);
+    if (saved.conflict) {
+      latest.current = loadAppState();
+      setSnapshot(latest.current);
+      setBookingOffer(null);
+      const error = 'Demo data changed in another tab. Review the updated data and try again.';
+      showError(error);
+      return { ok: false, error };
+    }
+    latest.current = { state, ...saved };
+    setSnapshot(latest.current);
+    setNow(Date.now());
+    return { ok: true };
+  };
+
   const handleSwitchMember = (memberId) => {
     setBookingOffer(null);
-    setAppState((prev) => ({ ...prev, currentMemberId: memberId }));
     const target = appState.members.find((m) => m.id === memberId);
-    if (target) {
+    if (target && commit({ ...appState, currentMemberId: memberId }).ok) {
       showSuccess(`Switched active member to ${target.name}.`);
     }
   };
 
   const handleResetDemo = () => {
-    const fresh = resetAppState();
-    setAppState(fresh);
+    if (!window.confirm('Reset all demo changes in this browser?')) return;
+    if (!commit(createInitialState()).ok) return;
     setBookingOffer(null);
-    showSuccess('Demo data reset to initial state (10 credits per member).');
+    showSuccess('Demo data restored to the starting offers, sessions and balances.');
   };
 
   const handleConfirmBook = (offerId, slotId) => {
@@ -90,7 +138,8 @@ export default function App() {
       showError(result.error);
       return result;
     }
-    setAppState(result.state);
+    const saved = commit(result.state);
+    if (!saved.ok) return saved;
     setBookingOffer(null);
     showSuccess(
       `Booking ${result.booking.id} confirmed! ${result.booking.credits} credits deducted.`
@@ -107,7 +156,8 @@ export default function App() {
       showError(result.error);
       return;
     }
-    setAppState(result.state);
+    const saved = commit(result.state);
+    if (!saved.ok) return saved;
     showSuccess(
       `Session ${bookingId} cancelled. ${result.refundAmount} credit(s) refunded (${
         result.isFullRefund ? '100% full refund' : '50% rounded-down refund'
@@ -125,19 +175,21 @@ export default function App() {
       showError(result.error);
       return;
     }
-    setAppState(result.state);
+    const saved = commit(result.state);
+    if (!saved.ok) return saved;
     showSuccess(`Thank you! Rated session ${bookingId} with ${rating}/5 stars.`);
   };
 
   const handleCreateOffer = (offerPayload) => {
     const result = createOffer(appState, {
-      mentorId: currentMember.id,
       ...offerPayload,
+      mentorId: currentMember.id,
     });
     if (!result.ok) {
       return result;
     }
-    setAppState(result.state);
+    const saved = commit(result.state);
+    if (!saved.ok) return saved;
     showSuccess(`Skill offer "${result.offer.title}" published to Marketplace!`);
     return result;
   };
@@ -152,7 +204,8 @@ export default function App() {
       showError(result.error);
       return result;
     }
-    setAppState(result.state);
+    const saved = commit(result.state);
+    if (!saved.ok) return saved;
     showSuccess('New time slot added to your offer.');
     return result;
   };
@@ -166,7 +219,8 @@ export default function App() {
       showError(result.error);
       return;
     }
-    setAppState(result.state);
+    const saved = commit(result.state);
+    if (!saved.ok) return saved;
     showSuccess(
       `Session ${bookingId} marked Completed! +${result.earnedCredits} credits added to your wallet.`
     );
@@ -178,7 +232,7 @@ export default function App() {
     <div className="app-shell">
       <Navbar
         members={appState.members}
-        currentMemberId={currentMember.id}
+        currentMember={currentMember}
         onSwitchMember={handleSwitchMember}
         balance={balance}
         activeBookingsCount={activeBookingsCount}
@@ -207,6 +261,14 @@ export default function App() {
         </div>
       )}
 
+      {(snapshot.recovered || snapshot.unavailable) && (
+        <div className="storage-notice alert alert-error" role="status">
+          {snapshot.recovered
+            ? 'Saved demo data could not be read. Starting with the sample data.'
+            : 'Changes could not be saved in this browser and may be lost when you leave this page.'}
+        </div>
+      )}
+
       {isHome ? (
         <main className="page-transition" key={path}>
           <LandingPage
@@ -216,7 +278,7 @@ export default function App() {
             currentMember={currentMember}
             balance={balance}
             now={now}
-            onSelectOffer={setBookingOffer}
+            onSelectOffer={selectOffer}
           />
         </main>
       ) : (
@@ -226,7 +288,7 @@ export default function App() {
               offers={appState.offers}
               currentMemberId={currentMember.id}
               now={now}
-              onSelectOffer={setBookingOffer}
+              onSelectOffer={selectOffer}
             />
           )}
 
@@ -241,6 +303,7 @@ export default function App() {
 
           {path === ROUTES.SESSIONS && (
             <MySessions
+              key={currentMember.id}
               bookings={memberBookings}
               currentMember={currentMember}
               now={now}
@@ -251,6 +314,7 @@ export default function App() {
 
           {path === ROUTES.MENTOR_DESK && (
             <MentorDesk
+              key={currentMember.id}
               currentMember={currentMember}
               offers={appState.offers}
               bookings={appState.bookings}
@@ -294,10 +358,12 @@ export default function App() {
       {bookingOffer && (
         <BookingModal
           offer={bookingOffer}
+          trigger={bookingSelection.trigger}
           currentMember={currentMember}
           balance={balance}
           activeBookingsCount={activeBookingsCount}
-          memberBookings={memberBookings}
+          memberSchedule={memberSchedule}
+          mentorSchedule={getMemberSchedule(appState.bookings, bookingOffer.mentorId)}
           now={now}
           onClose={() => setBookingOffer(null)}
           onConfirmBook={handleConfirmBook}

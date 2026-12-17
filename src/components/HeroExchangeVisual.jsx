@@ -26,7 +26,7 @@ const EXCHANGE_NODES = [
     credits: 4,
     x: 92,
     y: 252,
-    pair: 'Teaches Math (+4 cr) → Books System Design (-4 cr)',
+    pair: 'Teaches Math (+4 cr) → Books System Design (-5 cr)',
   },
   {
     id: 'pandas',
@@ -54,7 +54,7 @@ export default function HeroExchangeVisual() {
       <svg
         viewBox="0 0 440 330"
         className="hero-network-svg"
-        role="img"
+        role="group"
         aria-label="Peer skill exchange graph connecting students through a time-credit core"
       >
         <defs>
@@ -130,6 +130,16 @@ export default function HeroExchangeVisual() {
             <g
               key={node.id}
               className="network-node-group"
+              role="button"
+              tabIndex={0}
+              aria-label={`${node.skill}, ${node.mentor}, ${node.credits} credits`}
+              aria-pressed={isActive}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setActiveId(node.id);
+                }
+              }}
               onMouseEnter={() => setActiveId(node.id)}
               onClick={() => setActiveId(node.id)}
               style={{ cursor: 'pointer' }}
@@ -168,7 +178,7 @@ export default function HeroExchangeVisual() {
         })}
       </svg>
 
-      <div className="hero-visual-footer">
+      <div className="hero-visual-footer" aria-live="polite">
         <span className="hero-visual-dot" aria-hidden="true" />
         <span>{activeNode.pair}</span>
       </div>

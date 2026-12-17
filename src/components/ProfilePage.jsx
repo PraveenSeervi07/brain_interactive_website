@@ -92,7 +92,7 @@ export default function ProfilePage({
         <div className="card-panel">
           <div className="panel-header">
             <h3>Ratings &amp; Teaching Standing</h3>
-            <span className="muted-inline">From verified completions</span>
+            <span className="muted-inline">Includes sample ratings</span>
           </div>
 
           <div className="profile-rating-summary">
