@@ -41,14 +41,13 @@ export default function MySessions({
             ahead for a 100% refund, or &lt;2h for a 50% rounded-down refund.
           </p>
         </div>
-        <div className="status-filter-pills" role="tablist" aria-label="Filter sessions by status">
+        <div className="status-filter-pills" role="group" aria-label="Filter sessions by status">
           {['All', BOOKING_STATUS.BOOKED, BOOKING_STATUS.COMPLETED, BOOKING_STATUS.CANCELLED].map(
             (st) => (
               <button
                 key={st}
                 type="button"
-                role="tab"
-                aria-selected={statusFilter === st}
+                aria-pressed={statusFilter === st}
                 className={`filter-pill ${statusFilter === st ? 'active' : ''}`}
                 onClick={() => setStatusFilter(st)}
               >
@@ -156,6 +155,7 @@ export default function MySessions({
                                 selectedScore >= score ? 'active' : ''
                               }`}
                               onClick={() => handleRatingSelect(booking.id, score)}
+                              aria-pressed={selectedScore === score}
                               aria-label={`${score} star${score > 1 ? 's' : ''}`}
                             >
                               ★

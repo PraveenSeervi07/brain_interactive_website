@@ -6,6 +6,8 @@ import {
   LEVELS,
   MAX_ACTIVE_BOOKINGS,
   MAX_OFFER_CREDITS,
+  MAX_OFFER_TITLE_LENGTH,
+  MAX_OFFER_DESCRIPTION_LENGTH,
   MIN_OFFER_CREDITS,
   SLOT_DURATION_MS,
   TX_TYPES,
@@ -28,6 +30,15 @@ export function getActiveLearnerBookingsCount(state, memberId) {
   return state.bookings.filter(
     (b) => b.learnerId === memberId && b.status === BOOKING_STATUS.BOOKED
   ).length;
+}
+
+export function getMemberSchedule(bookings, memberId) {
+  return bookings.filter((b) => b.status === BOOKING_STATUS.BOOKED &&
+    (b.learnerId === memberId || b.mentorId === memberId));
+}
+
+export function findOverlappingBooking(schedule, slot) {
+  return schedule.find((b) => slot.startTime < b.endTime && slot.endTime > b.startTime);
 }
 
 export function getAvailableSlots(offer, now = Date.now()) {
@@ -63,14 +74,14 @@ export function verifyLedgerConsistency(state) {
     let running = 0;
     for (const tx of txs) {
       running += tx.amount;
+      if (running < 0) {
+        issues.push(`Negative balance for ${member.id} on ${tx.id}: ${running}`);
+      }
       if (tx.balanceAfter !== running) {
         issues.push(
           `Ledger mismatch on ${tx.id} for ${member.id}: expected ${running}, got ${tx.balanceAfter}`
         );
       }
-    }
-    if (running < 0) {
-      issues.push(`Negative balance for ${member.id}: ${running}`);
     }
   }
   return { valid: issues.length === 0, issues };
@@ -134,18 +145,15 @@ export function bookSession(state, { memberId, offerId, slotId }, now = Date.now
     };
   }
 
-  const overlappingBooking = state.bookings.find(
-    (b) =>
-      b.status === BOOKING_STATUS.BOOKED &&
-      (b.learnerId === memberId || b.mentorId === memberId) &&
-      slot.startTime < b.endTime &&
-      slot.endTime > b.startTime
-  );
+  const overlappingBooking = findOverlappingBooking(getMemberSchedule(state.bookings, memberId), slot);
   if (overlappingBooking) {
     return {
       ok: false,
       error: `This slot overlaps with your existing booked session (${overlappingBooking.id}: ${overlappingBooking.offerTitle}).`,
     };
+  }
+  if (findOverlappingBooking(getMemberSchedule(state.bookings, offer.mentorId), slot)) {
+    return { ok: false, error: 'The mentor has another booking at this time.' };
   }
 
   const balance = getMemberBalance(state, memberId);
@@ -403,15 +411,15 @@ export function createOffer(
     return { ok: false, error: 'Selected mentor not found.' };
   }
 
-  const cleanTitle = String(title || '').trim();
-  const cleanDescription = String(description || '').trim();
+  const cleanTitle = typeof title === 'string' ? title.trim() : '';
+  const cleanDescription = typeof description === 'string' ? description.trim() : '';
 
-  if (cleanTitle.length < 3) {
-    return { ok: false, error: 'Offer title must be at least 3 characters.' };
+  if (cleanTitle.length < 3 || cleanTitle.length > MAX_OFFER_TITLE_LENGTH) {
+    return { ok: false, error: `Offer title must be 3–${MAX_OFFER_TITLE_LENGTH} characters.` };
   }
 
-  if (cleanDescription.length < 10) {
-    return { ok: false, error: 'Description must be at least 10 characters.' };
+  if (cleanDescription.length < 10 || cleanDescription.length > MAX_OFFER_DESCRIPTION_LENGTH) {
+    return { ok: false, error: `Description must be 10–${MAX_OFFER_DESCRIPTION_LENGTH} characters.` };
   }
 
   if (!CATEGORIES.includes(category)) {
@@ -442,7 +450,7 @@ export function createOffer(
   const parsedSlots = [];
 
   for (let i = 0; i < slots.length; i += 1) {
-    const startTime = Number(slots[i].startTime);
+    const startTime = slots[i]?.startTime;
     if (!Number.isFinite(startTime)) {
       return { ok: false, error: `Slot ${i + 1} has an invalid date/time.` };
     }

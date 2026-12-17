@@ -5,7 +5,7 @@ import { useRouter } from '../utils/useRouter.js';
 
 export default function Navbar({
   members,
-  currentMemberId,
+  currentMember,
   onSwitchMember,
   balance,
   activeBookingsCount,
@@ -79,7 +79,7 @@ export default function Navbar({
             </label>
             <select
               id="member-select"
-              value={currentMemberId}
+              value={currentMember.id}
               onChange={(e) => onSwitchMember(e.target.value)}
               className="member-select"
             >
@@ -96,7 +96,7 @@ export default function Navbar({
             <span>{balance} Cr</span>
           </Link>
 
-          <Link to={ROUTES.PROFILE} className="avatar-pill" title="My Profile (Praveen)">
+          <Link to={ROUTES.PROFILE} className="avatar-pill" title="SkillSwap Profile" aria-label="SkillSwap Profile">
             P
           </Link>
 

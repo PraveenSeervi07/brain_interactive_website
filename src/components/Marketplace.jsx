@@ -9,6 +9,10 @@ export default function Marketplace({ offers, currentMemberId, now, onSelectOffe
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [sortBy, setSortBy] = useState('rating-desc');
 
+  const mentorRatings = useMemo(() => new Map(
+    [...new Set(offers.map((offer) => offer.mentorId))].map((id) => [id, getMentorAverageRating(offers, id)])
+  ), [offers]);
+
   const filteredOffers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -136,7 +140,7 @@ export default function Marketplace({ offers, currentMemberId, now, onSelectOffe
             const availableSlots = getAvailableSlots(offer, now);
             const isOwnOffer = offer.mentorId === currentMemberId;
             const isFullyBooked = availableSlots.length === 0;
-            const mentorAvg = getMentorAverageRating(offers, offer.mentorId);
+            const mentorAvg = mentorRatings.get(offer.mentorId);
 
             return (
               <article
@@ -192,7 +196,7 @@ export default function Marketplace({ offers, currentMemberId, now, onSelectOffe
                     <span className="meta-label">Availability</span>
                     <span className="meta-value">
                       {isFullyBooked ? (
-                        <span className="status-text-danger">Fully Booked</span>
+                        <span className="status-text-danger">No Open Slots</span>
                       ) : (
                         <span className="status-text-success">
                           {availableSlots.length}{' '}
@@ -216,13 +220,13 @@ export default function Marketplace({ offers, currentMemberId, now, onSelectOffe
                     </button>
                   ) : isFullyBooked ? (
                     <button type="button" className="btn-disabled full-width" disabled>
-                      Fully Booked
+                      No Open Slots
                     </button>
                   ) : (
                     <button
                       type="button"
                       className="btn-primary full-width"
-                      onClick={() => onSelectOffer(offer)}
+                      onClick={(event) => onSelectOffer(offer, event.currentTarget)}
                     >
                       Book Session
                     </button>

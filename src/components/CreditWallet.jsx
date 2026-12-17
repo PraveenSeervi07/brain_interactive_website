@@ -80,7 +80,7 @@ export default function CreditWallet({
             <p>Your credit grants, bookings, refunds, and mentor earnings will appear here.</p>
           </div>
         ) : (
-          <div className="table-responsive">
+          <div className="table-responsive" role="region" aria-label="Transaction ledger" tabIndex={0}>
             <table className="data-table">
               <thead>
                 <tr>

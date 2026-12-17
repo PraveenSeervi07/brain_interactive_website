@@ -61,13 +61,12 @@ export default function LandingPage({
                 <span className="slogan-word">ho rhi</span>
                 <span className="slogan-mark" aria-hidden="true">?</span>
               </h1>
-              <div className="slogan-reason-tabs" role="tablist" aria-label="Why studying stalls">
+              <div className="slogan-reason-tabs" role="group" aria-label="Why studying stalls">
                 {SLOGAN_REASONS.map((reason) => (
                   <button
                     key={reason.id}
                     type="button"
-                    role="tab"
-                    aria-selected={activeReason.id === reason.id}
+                    aria-pressed={activeReason.id === reason.id}
                     className={`reason-chip ${
                       activeReason.id === reason.id ? 'active' : ''
                     }`}
@@ -283,9 +282,10 @@ export default function LandingPage({
                       <button
                         type="button"
                         className="btn-primary full-width"
-                        onClick={() => onSelectOffer(offer)}
+                        disabled={openSlots === 0}
+                        onClick={(event) => onSelectOffer(offer, event.currentTarget)}
                       >
-                        Book This Session
+                        {openSlots === 0 ? 'No Open Slots' : 'Book This Session'}
                       </button>
                     )}
                   </div>
